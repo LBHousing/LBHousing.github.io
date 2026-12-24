@@ -1,0 +1,48 @@
+{
+ "built": "2026-12-24",
+ "tracts": 107,
+ "population": 439982,
+ "dac_tracts": 62,
+ "dac_population": 251634,
+ "dac_types": {
+  "CES 5.0 Top 25%": 51,
+  "CES 4.0 Carry-Over DAC": 9,
+  "CES 5.0 High Pollution/Low Population": 2
+ },
+ "dwr_dac_tracts": 43,
+ "tiers": {
+  "1": 32,
+  "2": 30,
+  "3": 17,
+  "4": 28
+ },
+ "places": 2432,
+ "places_by_category": {
+  "Civic and community": 75,
+  "Education": 248,
+  "Financial": 62,
+  "Food": 330,
+  "Health": 166,
+  "Recreation": 141,
+  "Transportation": 1410
+ },
+ "highways": [
+  "I-405",
+  "I-605",
+  "I-710",
+  "SR-1",
+  "SR-103",
+  "SR-22",
+  "SR-47",
+  "SR-91"
+ ],
+ "eqi_areas": 49,
+ "changes": [],
+ "files": {
+  "lb_outreach_tracts.geojson": 278986,
+  "lb_community_places.geojson": 674863,
+  "lb_state_highways.geojson": 9814,
+  "lb_eqi_priority_blocks.geojson": 83884,
+  "lb_outreach_tracts.csv": 34065
+ }
+}

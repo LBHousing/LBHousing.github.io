@@ -11,7 +11,7 @@
     ["workshops.html","Workshops"],
     ["Campaigns",[["coalition.html","Housing Justice Coalition"],["just-cause.html","Just Cause"],["endorsements.html","Endorse Just Cause"],["build-long-beach.html","Block the Cuts & Build Long Beach"]]],
     ["Data & Maps",[["data-hub.html","Data hub"],["district-stats.html","District statistics"],["ownership.html","Who owns Long Beach"],["evictions.html","Eviction dashboard"],
-      ["code-enforcement.html","Code violations"],["housing-maps.html","Housing maps"],["neighborhoods.html","Neighborhood conditions"],["environment.html","Environmental burden"],
+      ["code-enforcement.html","Code violations"],["housing-maps.html","Housing maps"],["neighborhoods.html","Neighborhood conditions"],["environment.html","Environmental burden"],["outreach.html","Outreach dashboard"],
       ["story.html","Housing Is Health"],["data.html","All maps & open data"]]],
     ["careers.html","Careers"]
   ];
@@ -147,7 +147,7 @@
           '<a href="coalition.html">Housing Justice Coalition</a><a href="just-cause.html">Just Cause</a><a href="endorsements.html">Endorse Just Cause</a><a href="build-long-beach.html">Block the Cuts</a></nav>'+
         '<nav class="col" aria-label="Data and maps"><h2 class="h4">Data &amp; Maps</h2>'+
           '<a href="data-hub.html">Data hub</a><a href="district-stats.html">District statistics</a><a href="ownership.html">Who owns Long Beach</a><a href="evictions.html">Eviction dashboard</a>'+
-          '<a href="code-enforcement.html">Code violations</a><a href="housing-maps.html">Housing maps</a><a href="neighborhoods.html">Neighborhood conditions</a><a href="environment.html">Environmental burden</a><a href="data.html">All maps &amp; open data</a></nav>'+
+          '<a href="code-enforcement.html">Code violations</a><a href="housing-maps.html">Housing maps</a><a href="neighborhoods.html">Neighborhood conditions</a><a href="environment.html">Environmental burden</a><a href="outreach.html">Outreach dashboard</a><a href="data.html">All maps &amp; open data</a></nav>'+
         '<nav class="col" aria-label="Follow us"><h2 class="h4">Follow us</h2>'+
           '<a href="https://www.instagram.com/wearelbre/" target="_blank" rel="noopener">Instagram<span class="sr-only"> (opens in a new tab)</span></a>'+
           '<a href="https://www.facebook.com/weareLBRE/" target="_blank" rel="noopener">Facebook<span class="sr-only"> (opens in a new tab)</span></a>'+
