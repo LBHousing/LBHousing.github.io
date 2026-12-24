@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Outreach Dashboard — LiBRE</title>
+<meta name="description" content="Where pollution hazards and California's disadvantaged community designations overlap in Long Beach, who lives there, and the places where organizers can meet people.">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="maps.css">
+<style>
+/* chart and map colors, by role (validated on the dark surfaces of this site) */
+.mp{--tier-1:#f99aa2;--tier-2:#da6573;--tier-3:#b9505f;--tier-4:#95404e;--grp-1:#338ced;--grp-2:#e76624;--grp-3:#00a888;--dac:#d28e05;--other:#338ced}
+.mp .chips{display:flex;flex-wrap:wrap;gap:6px}
+.mp .chip{font:500 12.5px var(--sans);color:var(--soft);background:var(--panel-3);border:1px solid var(--line-2);border-radius:999px;padding:5px 11px 5px 8px;cursor:pointer;display:inline-flex;align-items:center;gap:7px}
+.mp .chip:hover{color:var(--ink)}
+.mp .chip[aria-pressed="true"]{color:var(--ink);border-color:rgba(255,255,255,.38);background:rgba(255,255,255,.07)}
+.mp .chip .dot{width:10px;height:10px;border-radius:50%;box-shadow:0 0 0 2px var(--bg);flex:none}
+.mp .chip .ln{width:14px;height:0;border-top:3px solid #e2e8f0;flex:none}
+.mp .chip .bx{width:11px;height:11px;border:1.5px dashed #e2e8f0;border-radius:2px;flex:none}
+.mp .chip[aria-pressed="false"] .dot,.mp .chip[aria-pressed="false"] .ln,.mp .chip[aria-pressed="false"] .bx{opacity:.3}
+.mp .chip .tick{font-size:11px;width:10px;text-align:center}
+.mp .tp{padding:0 16px 14px;font-size:13px;line-height:1.5;color:var(--soft)}
+.mp .tp b,.mp .tp strong{color:var(--ink);font-weight:600}
+.mp .tp h3{font:600 10.5px var(--sans);text-transform:uppercase;letter-spacing:.7px;color:var(--faint);margin:14px 0 5px;padding:0}
+.mp .tp ul{margin:0;padding-left:17px}
+.mp .tp p{font-size:13px;line-height:1.5;color:var(--soft)}
+.mp #tp{max-height:560px;overflow:auto}
+.mp #tp:focus-visible{outline:3px solid var(--amber);outline-offset:-3px}
+.mp .tp li{margin:2px 0}
+.mp .tp .muted{color:var(--faint)}
+.mp .badges{display:flex;flex-wrap:wrap;gap:6px;padding:2px 16px 4px}
+.mp .badge{font-size:11.5px;padding:3px 8px;border-radius:6px;border:1px solid var(--line-2);color:var(--ink);display:inline-flex;align-items:center;gap:6px}
+.mp .badge.dac{border-color:var(--amber);color:var(--amber)}
+.mp .sw{display:inline-block;width:12px;height:12px;border-radius:3px;flex:none}
+.mp .btnrow{display:flex;gap:8px;flex-wrap:wrap;padding:4px 16px 14px}
+.mp .sbtn{font:500 12.5px var(--sans);color:var(--ink);background:var(--panel-3);border:1px solid var(--line-2);border-radius:8px;padding:7px 12px;cursor:pointer;text-decoration:none!important;display:inline-flex;align-items:center;gap:6px}
+.mp .sbtn:hover{border-color:var(--blue)}
+.mp .sbtn[hidden]{display:none}
+.mp .grid{align-items:start}
+.mp .legend .ttl{font:600 10.5px var(--sans);text-transform:uppercase;letter-spacing:.6px;color:var(--faint);margin-top:6px}
+.mp .legend .sw.ring{border-radius:50%;box-shadow:0 0 0 2px var(--bg)}
+.mp .legend .ol{display:inline-block;width:12px;height:12px;border:2px solid var(--amber);border-radius:2px;margin-right:8px;vertical-align:-2px}
+.mp .legend .nd{display:inline-block;width:12px;height:12px;border:1.5px dashed #94a3b8;border-radius:2px;margin-right:8px;vertical-align:-2px}
+.mp td .hz{color:var(--soft)}
+.mp tr.sel td{background:rgba(110,160,240,.10)}
+.mp .two{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+@media(max-width:900px){.mp .two{grid-template-columns:1fr}}
+.mp .watch{padding:0 16px 14px;font-size:13px;color:var(--soft);line-height:1.55}
+.mp .facts{padding:0 16px 14px;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.mp .fact{background:var(--panel-3);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:12.5px;color:var(--soft);line-height:1.45}
+.mp .fact .v{font-family:var(--serif);font-size:22px;color:var(--ink);line-height:1.1}
+@media (forced-colors: active){.mp .chip .dot,.mp .sw{forced-color-adjust:none}}
+</style>
+</head>
+<body>
+<main class="mp" id="main">
+  <div class="head">
+    <div>
+      <p class="kick">LiBRE · Outreach Dashboard</p>
+      <h1>Where to focus outreach</h1>
+      <p class="sub">Pollution hazards, California's disadvantaged community designations and the places people already go, for every Long Beach census tract. Select a tract for talking points: what is high there, who lives there, and where to meet people.</p>
+    </div>
+    <div class="stats" id="stats" aria-live="polite"></div>
+  </div>
+
+  <div class="controls" role="group" aria-label="Map options">
+    <div class="cg"><label for="view">Color tracts by</label><select id="view"></select></div>
+    <div class="cg"><span class="lbl" id="olLbl">Outline</span><div class="seg amber" id="olSeg" aria-labelledby="olLbl">
+      <button type="button" data-v="dac" class="on">SB 535 disadvantaged (2026)</button><button type="button" data-v="dwr">Low income (DWR 2023)</button><button type="button" data-v="none">None</button></div></div>
+    <div class="cg"><label for="dist">Council district</label><select id="dist"><option value="">All of Long Beach</option></select></div>
+  </div>
+  <div class="controls" role="group" aria-label="Map layers" style="margin-top:-6px">
+    <div class="cg" style="flex:1 1 520px"><span class="lbl" id="plLbl">Community places</span><div class="chips" id="placeChips" role="group" aria-labelledby="plLbl"></div></div>
+    <div class="cg"><span class="lbl" id="ovLbl">Overlays</span><div class="chips" id="ovChips" role="group" aria-labelledby="ovLbl">
+      <button type="button" class="chip" data-v="hwy" aria-pressed="true"><span class="ln" aria-hidden="true"></span>State highways</button>
+      <button type="button" class="chip" data-v="eqi" aria-pressed="false"><span class="bx" aria-hidden="true"></span>Caltrans EQI priority blocks</button></div></div>
+  </div>
+
+  <div class="grid">
+    <section class="card" aria-labelledby="mapT">
+      <h2 class="h3" id="mapT">Map</h2><div class="cs" id="mapD">&nbsp;</div>
+      <div class="mapwrap"><div id="map" class="map" role="region" aria-label="Map of Long Beach census tracts colored by the selected measure, with community places and state highways. Every tract is also listed in the outreach list below the map."></div><div class="loading" id="loading">Loading…</div></div>
+      <div class="readout"><span id="readout" aria-live="polite">Select a tract on the map or in the outreach list for its talking points.</span></div>
+    </section>
+    <div class="rail">
+      <section class="card" aria-labelledby="lgT"><h2 class="h3" id="lgT">Legend</h2><div class="cs" id="lgD">&nbsp;</div><div class="legend" id="legend"></div></section>
+      <section class="card" aria-labelledby="tpT">
+        <h2 class="h3" id="tpT">Citywide talking points</h2><div class="cs" id="tpD">Select a tract for its own</div>
+        <div class="badges" id="badges"></div>
+        <div class="tp" id="tp" aria-live="polite" tabindex="0" aria-label="Talking points"></div>
+        <div class="btnrow"><button type="button" class="sbtn" id="copyBtn">Copy talking points</button><button type="button" class="sbtn" id="linkBtn" hidden>Copy link to this tract</button><button type="button" class="sbtn" id="clearBtn" hidden>Back to citywide</button></div>
+      </section>
+    </div>
+  </div>
+
+  <section class="card" style="margin-top:16px" aria-labelledby="factsT">
+    <h2 class="h3" id="factsT">What residents should know citywide</h2><div class="cs">Hazards where many Long Beach tracts rank in California's top 10%</div>
+    <div class="facts" id="facts"></div>
+  </section>
+
+  <div class="two">
+    <section class="card" aria-labelledby="hzT">
+      <h2 class="h3" id="hzT">Hazards in the state's top 10%</h2><div class="cs">Number of Long Beach tracts at or above the 90th percentile statewide</div>
+      <div class="chartbox" style="height:380px"><canvas id="hzChart" role="img" aria-label="Bar chart of how many disadvantaged and other tracts rank in the state's top 10% for each hazard. The values are in the table that follows."></canvas></div>
+      <details style="padding:0 16px 12px"><summary style="cursor:pointer;font-size:12.5px;color:var(--soft)">Show as a table</summary><div class="tablewrap" style="max-height:none"><table id="hzTable"></table></div></details>
+    </section>
+    <section class="card" aria-labelledby="dsT">
+      <h2 class="h3" id="dsT">Residents by outreach priority and council district</h2><div class="cs">Residents of each district's census tracts</div>
+      <div class="chartbox" style="height:380px"><canvas id="dsChart" role="img" aria-label="Stacked bar chart of residents in each council district by outreach priority. The values are in the table that follows."></canvas></div>
+      <details style="padding:0 16px 12px"><summary style="cursor:pointer;font-size:12.5px;color:var(--soft)">Show as a table</summary><div class="tablewrap" style="max-height:none"><table id="dsTable"></table></div></details>
+    </section>
+  </div>
+
+  <section class="card" style="margin-top:16px" aria-labelledby="listT">
+    <h2 class="h3" id="listT">Outreach list</h2><div class="cs" id="listD">Every tract, highest priority first</div>
+    <div class="btnrow"><a class="sbtn" href="data/outreach/lb_outreach_tracts.csv" download>Download the list (CSV)</a><a class="sbtn" href="data/outreach/lb_community_places.geojson" download>Download community places (GeoJSON)</a><a class="sbtn" href="data/outreach/lb_outreach_tracts.geojson" download>Download tracts (GeoJSON)</a></div>
+    <div class="tablewrap" style="max-height:560px"><table id="list"></table></div>
+  </section>
+
+  <section class="card" style="margin-top:16px" aria-labelledby="wT">
+    <h2 class="h3" id="wT">Watch list: changes to community places</h2><div class="cs">Closures, moves and new places found by the yearly refresh</div>
+    <div class="watch" id="watch"></div>
+  </section>
+
+  <section class="card" style="margin-top:16px" aria-labelledby="mT">
+    <h2 class="h3" id="mT">How the priorities are set</h2><div class="cs">Built from the state's own designations, not LiBRE judgments</div>
+    <div class="tp" id="method"></div>
+  </section>
+
+  <p class="note" id="srcNote">Sources: CalEnviroScreen 5.0, Office of Environmental Health Hazard Assessment (OEHHA); SB 535 disadvantaged communities, 2026 designation, California Environmental Protection Agency (CalEPA); disadvantaged communities by income, 2023, California Department of Water Resources (DWR); Equity Index (EQI) v1.0 and the State Highway System, California Department of Transportation (Caltrans). Community places: California Department of Education; California Department of Social Services; California Department of Public Health; National Center for Education Statistics; U.S. Department of Agriculture (SNAP retailers); Health Resources and Services Administration; Centers for Medicare &amp; Medicaid Services; Institute of Museum and Library Services; FDIC; NCUA; transit stops compiled by Caltrans and the California Integrated Travel Project; parks from the California Protected Areas Database (CPAD), GreenInfo Network, <a href="https://www.calands.org" target="_blank" rel="noopener">www.calands.org<span class="sr-only"> (opens in a new tab)</span></a>, CC BY 4.0; and © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors<span class="sr-only"> (opens in a new tab)</span></a>. The community-places file includes OpenStreetMap data and is shared under the Open Database License. Percentiles compare each tract with every tract in California. Tracts are 2020 census tracts with at least half their area in Long Beach. <span id="built"></span></p>
+</main>
+<script src="nav.js"></script>
+<script src="maps-common.js"></script>
+<script>
+(function(){
+  var css=getComputedStyle(document.getElementById('main')), cv=function(n){return css.getPropertyValue(n).trim();};
+  var TIER={1:{c:cv('--tier-1'),s:'Priority 1',l:'Disadvantaged community in the state\u2019s top 10%'},2:{c:cv('--tier-2'),s:'Priority 2',l:'Other disadvantaged community'},
+            3:{c:cv('--tier-3'),s:'Watch',l:'Not designated, but high hazards or low income'},4:{c:cv('--tier-4'),s:'Citywide',l:'Citywide outreach'}};
+  var PCT=['#1d2540','#33406e','#5a4a8f','#9d4f86','#e8636d'];      /* the site's percentile ramp, as on the Environmental burden page */
+  var HZ=[['toxrel','Toxic releases from facilities','toxic air releases from large industrial facilities, such as refineries'],
+    ['diesel','Diesel exhaust','diesel emissions from trucks, ships, trains and equipment in and near the neighborhood'],
+    ['pm25','Fine particle pollution (PM2.5)','fine-particle air pollution, averaged over the year'],
+    ['traffic','Traffic','traffic density near homes'],
+    ['ozone','Ozone (smog)','summer smog levels'],
+    ['smats','Small air toxic sites and oil wells','small emission sources and oil and gas wells near homes'],
+    ['hazwaste','Hazardous waste','hazardous waste facilities and large generators nearby'],
+    ['cleanups','Cleanup sites','contaminated sites on state and federal cleanup lists nearby'],
+    ['gw','Groundwater threats','leaking underground tanks and other threats to groundwater nearby'],
+    ['iwb','Polluted waterways','polluted streams, bays and coastline nearby'],
+    ['solid','Solid waste sites','landfills, transfer stations and other solid waste sites nearby'],
+    ['lead','Children\u2019s lead risk from housing','lead exposure risk for children in older, low-income housing'],
+    ['water','Drinking water contaminants','contaminants in the drinking water system'],
+    ['pest','Pesticides','agricultural pesticide use nearby']];
+  var PP=[['asthma','Asthma','asthma emergency room visits',' per 10,000 residents'],['cvd','Heart attacks','heart attack emergency room visits',' per 10,000 residents'],
+    ['diabetes','Diabetes','adults with diabetes','%'],['lbw','Low birth weight','babies born under 5.5 pounds','%'],
+    ['pov','Poverty','people below twice the federal poverty level','%'],['housing','Housing burden','low-income households paying more than half their income for housing','%'],
+    ['unemp','Unemployment','people 16 and older who are unemployed and looking for work','%'],['edu','No high school diploma','adults 25 and older without a high school diploma','%'],
+    ['ling','Language isolation','households where no one over 14 speaks English well','%']];
+  var GROUPS=[['Education','Schools & child care',1],['Health','Health care',2],['Food','Food',2],['Civic and community','Libraries & community',3],['Recreation','Parks',3],['Transportation','Transit stops',3],['Financial','Banks',3]];
+  var GROUP_C={1:cv('--grp-1'),2:cv('--grp-2'),3:cv('--grp-3')}, CAT_G={}; GROUPS.forEach(function(g){CAT_G[g[0]]=g[2];});
+  var on={Education:false,Health:false,Food:false,'Civic and community':true,Recreation:false,Transportation:false,Financial:false};
+  var MEET=['Public library','Community center','Senior center','Social services office','Food bank or pantry','Farmers market','Elementary school','Middle school','High school','Other public school','Private school',
+    'Community college','University or 4-year college','Career or technical school','Other college','Child care center','Primary care clinic','Mental health clinic','Adult day health center','Dialysis clinic','Hospital',
+    'Park','Regional park or open space','Laundromat','Post office','Supermarket or large grocery','Small or medium grocery','Specialty food store','Convenience or combination store','Pharmacy','Bank branch','Credit union branch','Government office','Rail or ferry stop','Bus stop'];
+  var SRC={CDE_SCHOOLS:'California Department of Education',CCLD_CHILDCARE:'California Department of Social Services (licensed child care)',NCES_PRIVATE:'National Center for Education Statistics (private schools)',
+    IPEDS_COLLEGES:'National Center for Education Statistics (colleges)',SNAP_RETAILERS:'USDA SNAP retailer list',CDPH_FACILITIES:'California Department of Public Health (licensed facilities)',HRSA_SITES:'HRSA health center sites',
+    NPPES_PHARMACIES:'CMS national provider registry (pharmacies)',TRANSIT_STOPS:'Transit agency schedules, compiled by Caltrans and Cal-ITP',IMLS_LIBRARIES:'Institute of Museum and Library Services',
+    OSM:'\u00a9 OpenStreetMap contributors',FDIC_BRANCHES:'FDIC',NCUA_BRANCHES:'NCUA',CPAD_PARKS:'California Protected Areas Database (CPAD)'};
+  var DACTXT={'CES 5.0 Top 25%':'CalEnviroScreen 5.0 top 25%','CES 4.0 Carry-Over DAC':'carried over from CalEnviroScreen 4.0','CES 5.0 High Pollution/Low Population':'high pollution, low population'};
+
+  var VIEWS=[['Outreach',[['tier','Outreach priority']]],['CalEnviroScreen 5.0',[['ces','Overall score'],['pollution','Pollution burden'],['popchar','Population characteristics']]],
+    ['Hazards',HZ.map(function(h){return [h[0],h[1]];})],['Health and cost of living',PP.map(function(p){return [p[0],p[1]];})],
+    ['Caltrans Equity Index',[['eqi_tbpp','Residents in priority blocks'],['eqi_traffic','Residents in blocks with high traffic exposure'],['eqi_access','Residents in blocks with poor access to destinations']]]];
+  var VLAB={}; VIEWS.forEach(function(g){g[1].forEach(function(v){VLAB[v[0]]=v[1];});});
+
+  var map=LB.baseMap('map'), T=null, PL=null, SUM=null, view='tier', ol='dac', dist='', sel=null, tractLyr=null, placeLyr=null, hwyLyr=null, eqiLyr=null, eqiData=null, distData=null;
+  map.createPane('places'); map.getPane('places').style.zIndex=640;
+  var renderer=L.canvas({pane:'places',padding:.3});
+  LB.districts(map,{color:'#e2e8f0',weight:1,opacity:.5,dashArray:'4 4'}).then(function(d){distData=d.data;});
+
+  function ord(n){n=Math.round(n);var s=['th','st','nd','rd'],v=n%100;return n+(s[(v-20)%10]||s[v]||s[0]);}
+  function pc(v){return v==null?'\u2014':ord(v);}
+  function share(v){return v==null?'\u2014':Math.round(v*100)+'%';}
+  function isShare(k){return k.indexOf('eqi_')===0;}
+  function binPct(v){if(v==null)return null;return v>80?4:v>60?3:v>40?2:v>20?1:0;}
+  function binShare(v){if(v==null)return null;return v>=.75?4:v>=.5?3:v>=.25?2:v>0?1:0;}
+  function fill(p){
+    if(view==='tier') return TIER[p.tier].c;
+    var b=isShare(view)?binShare(p[view]):binPct(p[view]); return b==null?null:PCT[b];
+  }
+  function outlined(p){return (ol==='dac'&&p.dac)||(ol==='dwr'&&p.dwr_dac);}
+  function style(f){
+    var p=f.properties, c=fill(p), o=outlined(p), out=dist&&p.district!==+dist, s=sel&&sel.geoid===p.geoid;
+    return {color:s?'#ffffff':o?'#F7BA21':'rgba(255,255,255,.22)',weight:s?3.2:o?2.2:.6,dashArray:c==null?'3 3':null,
+      fillColor:c||'#000',fillOpacity:c==null?0:(out?.18:.78),opacity:out&&!s?.35:1};
+  }
+  function legend(){
+    var el=document.getElementById('legend'), h=[];
+    if(view==='tier'){
+      h.push('<div class="ttl">Outreach priority</div>');
+      [1,2,3,4].forEach(function(t){h.push('<div><span class="sw" style="background:'+TIER[t].c+'"></span>'+TIER[t].s+': '+LB.esc(TIER[t].l)+'</div>');});
+      document.getElementById('lgD').textContent='How each tier is set is explained below the outreach list';
+    } else if(isShare(view)){
+      h.push('<div class="ttl">Share of the tract\u2019s residents</div>');
+      [['None',0],['Under 25%',1],['25\u201350%',2],['50\u201375%',3],['75% or more',4]].forEach(function(x){h.push('<div><span class="sw" style="background:'+PCT[x[1]]+'"></span>'+x[0]+'</div>');});
+      document.getElementById('lgD').textContent='Caltrans Equity Index v1.0, from census blocks';
+    } else {
+      h.push('<div class="ttl">Statewide percentile (higher = more burdened)</div>');
+      ['0\u201320th','20\u201340th','40\u201360th','60\u201380th','80\u2013100th'].forEach(function(x,i){h.push('<div><span class="sw" style="background:'+PCT[i]+'"></span>'+x+'</div>');});
+      h.push('<div><span class="nd"></span>No score: too few residents, or too little health and income data, for CalEnviroScreen to rate</div>');
+      document.getElementById('lgD').textContent='CalEnviroScreen 5.0, compared with all California tracts';
+    }
+    if(ol!=='none') h.push('<div style="margin-top:4px"><span class="ol"></span>'+(ol==='dac'?'SB 535 disadvantaged community (CalEPA, 2026)':'Disadvantaged by income (DWR, 2023)')+'</div>');
+    var g=[[1,'Schools & child care'],[2,'Health care & food'],[3,'Libraries, community, parks, transit & banks']];
+    h.push('<div class="ttl">Community places</div>');
+    g.forEach(function(x){h.push('<div><span class="sw ring" style="background:'+GROUP_C[x[0]]+'"></span>'+x[1]+'</div>');});
+    if(document.querySelector('#ovChips [data-v="hwy"]').getAttribute('aria-pressed')==='true') h.push('<div><span style="display:inline-block;width:14px;border-top:3px solid #e2e8f0;margin-right:8px;vertical-align:3px"></span>State highways'+(SUM?' ('+SUM.highways.join(', ')+')':'')+'</div>');
+    if(eqiLyr) h.push('<div><span class="nd" style="border-color:#e2e8f0"></span>Caltrans EQI priority blocks</div>');
+    h.push('<div><span style="display:inline-block;width:14px;border-top:1px dashed #e2e8f0;margin-right:8px;vertical-align:3px"></span>Council districts</div>');
+    el.innerHTML=h.join('');
+  }
+  function tip(p){
+    var v=view==='tier'?TIER[p.tier].s:(isShare(view)?share(p[view]):pc(p[view])+' percentile');
+    return '<b>Tract '+p.tract+'</b> \u00b7 District '+p.district+'<br>'+LB.esc(VLAB[view])+': <b>'+v+'</b>'+(p.dac?'<br>SB 535 disadvantaged community':'')+'<br>'+LB.fmt(p.pop)+' residents';
+  }
+  function drawTracts(){
+    if(tractLyr){tractLyr.setStyle(style);return;}
+    tractLyr=L.geoJSON(T,{style:style,onEachFeature:function(f,l){l.bindTooltip(function(){return tip(f.properties);},{sticky:true});l.on('click',function(){select(f.properties,false);});}}).addTo(map);
+  }
+  function setView(v){
+    view=v; drawTracts(); legend();
+    document.getElementById('mapT').textContent=VLAB[v]+(v==='tier'?'':' by census tract');
+    var h=HZ.find(function(x){return x[0]===v;}), q=PP.find(function(x){return x[0]===v;});
+    document.getElementById('mapD').textContent=v==='tier'?'Disadvantaged communities and hazards, combined into four tiers':h?'CalEnviroScreen 5.0: '+h[2]:q?'CalEnviroScreen 5.0: '+q[2]:
+      v==='ces'?'CalEnviroScreen 5.0: pollution burden combined with population characteristics':v==='pollution'?'CalEnviroScreen 5.0: the average of the 14 pollution indicators':v==='popchar'?'CalEnviroScreen 5.0: the average of the 9 health and socioeconomic indicators':
+      'Caltrans Equity Index v1.0: '+(v==='eqi_tbpp'?'low-income blocks with high traffic exposure or poor access (Transportation-Based Priority Populations)':v==='eqi_traffic'?'blocks screened for traffic volume and crashes':'blocks screened for poor walking, biking and transit access');
+  }
+
+  /* ---------- community places */
+  function drawPlaces(){
+    if(placeLyr) map.removeLayer(placeLyr);
+    var feats=PL.features.filter(function(f){return on[f.properties.c];});
+    placeLyr=L.layerGroup(feats.map(function(f){
+      var p=f.properties, c=f.geometry.coordinates;
+      var m=L.circleMarker([c[1],c[0]],{renderer:renderer,pane:'places',radius:p.c==='Transportation'?4:5,color:'#0a0e1a',weight:2,fillColor:GROUP_C[CAT_G[p.c]],fillOpacity:.95});
+      m.bindTooltip('<b>'+LB.esc(p.n)+'</b><br>'+LB.esc(p.s)+(p.st?' \u00b7 '+LB.esc(p.st):''));
+      m.bindPopup('<b>'+LB.esc(p.n)+'</b><br>'+LB.esc(p.s)+' <span class="pk">('+LB.esc(p.c)+')</span>'+(p.a?'<br>'+LB.esc(p.a)+(p.z?', '+LB.esc(p.z):''):'')+
+        '<br><span class="pk">Council District '+p.d+' \u00b7 Tract '+LB.esc(trLabel(p.g))+(p.st?' \u00b7 '+LB.esc(p.st):'')+'<br>Source: '+LB.esc(SRC[p.src]||p.src)+'</span>');
+      return m;
+    })).addTo(map);
+  }
+  function trLabel(g){var c=g.slice(5),n=String(+c.slice(0,4));return c.slice(4)==='00'?n:n+'.'+c.slice(4);}
+  function chips(){
+    var counts={}; PL.features.forEach(function(f){counts[f.properties.c]=(counts[f.properties.c]||0)+1;});
+    var el=document.getElementById('placeChips');
+    el.innerHTML=GROUPS.map(function(g){return '<button type="button" class="chip" data-v="'+g[0]+'" aria-pressed="'+(on[g[0]]?'true':'false')+'"><span class="dot" style="background:'+GROUP_C[g[2]]+'" aria-hidden="true"></span>'+g[1]+' <span class="muted" style="color:var(--faint)">'+LB.fmt(counts[g[0]]||0)+'</span></button>';}).join('');
+    el.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;var v=b.dataset.v;on[v]=!on[v];b.setAttribute('aria-pressed',on[v]?'true':'false');drawPlaces();});
+  }
+
+  /* ---------- talking points */
+  function placesIn(g){return PL.features.filter(function(f){return f.properties.g===g;}).map(function(f){return f.properties;});}
+  function meet(list){
+    var by={}; list.forEach(function(p){(by[p.s]=by[p.s]||[]).push(p.n);});
+    var keys=Object.keys(by).sort(function(a,b){var i=MEET.indexOf(a),j=MEET.indexOf(b);return (i<0?99:i)-(j<0?99:j);});
+    return keys.map(function(k){var n=by[k];
+      if(k==='Bus stop') return {h:'<b>'+n.length+'</b> bus stops',t:n.length+' bus stops'};
+      var names=n.slice(0,4).join('; ')+(n.length>4?'; and '+(n.length-4)+' more':'');
+      var lab=n.length+' '+k.toLowerCase()+(n.length>1&&!/s$/.test(k)?'s':'');
+      return {h:'<b>'+LB.esc(lab)+'</b>: '+LB.esc(names),t:lab+': '+names};});
+  }
+  function talk(p){
+    var H=[], X=[];
+    function sec(t){H.push('<h3>'+t+'</h3>');X.push('',t.toUpperCase());}
+    function list(items){if(!items.length){H.push('<p class="muted" style="margin:0">None in the top 20% statewide.</p>');X.push('- None in the top 20% statewide.');return;}
+      H.push('<ul>'+items.map(function(i){return '<li>'+i.h+'</li>';}).join('')+'</ul>'); items.forEach(function(i){X.push('- '+i.t);});}
+    X.push('Tract '+p.tract+', Long Beach Council District '+p.district+' \u2014 '+TIER[p.tier].s+': '+TIER[p.tier].l);
+    if(p.dac) X.push('SB 535 disadvantaged community ('+(DACTXT[p.dac]||p.dac)+').');
+    if(p.ces!=null) X.push('CalEnviroScreen 5.0: '+ord(p.ces)+' percentile statewide (pollution '+pc(p.pollution)+', population characteristics '+pc(p.popchar)+').');
+    sec('What is high here');
+    list(HZ.filter(function(h){return (p[h[0]]||0)>=80;}).sort(function(a,b){return p[b[0]]-p[a[0]];}).map(function(h){
+      return {h:'<b>'+h[1]+'</b>: '+ord(p[h[0]])+' percentile <span class="muted">\u2014 '+h[2]+'</span>',t:h[1]+': '+ord(p[h[0]])+' percentile statewide ('+h[2]+')'};}));
+    sec('Health and cost of living');
+    list(PP.filter(function(q){return (p[q[0]]||0)>=80;}).sort(function(a,b){return p[b[0]]-p[a[0]];}).map(function(q){
+      var v=p[q[0]+'_v'], val=v==null?'':(q[3]==='%'?Math.round(v)+'% of '+q[2]:LB.fmt(v,1)+' '+q[2]+q[3]);
+      return {h:'<b>'+q[1]+'</b>: '+ord(p[q[0]])+' percentile <span class="muted">\u2014 '+LB.esc(val)+'</span>',t:q[1]+': '+ord(p[q[0]])+' percentile ('+val+')'};}));
+    sec('Who lives here');
+    var race=[['latino','Latino'],['black','Black'],['asian','Asian'],['white','white'],['pacific','Pacific Islander'],['native','Native American'],['multi','other or multiple races']]
+      .filter(function(r){return (p[r[0]]||0)>=5;}).sort(function(a,b){return p[b[0]]-p[a[0]];}).map(function(r){return Math.round(p[r[0]])+'% '+r[1];}).join(', ');
+    var who=[LB.fmt(p.pop)+' residents'+(p.mhi?'; median household income $'+LB.fmt(p.mhi):''),
+      Math.round(p.kids||0)+'% children under 10; '+Math.round(p.seniors||0)+'% seniors 65 and older', race,
+      (p.ling_v!=null?Math.round(p.ling_v)+'% of households have no one over 14 who speaks English well':'')].filter(Boolean);
+    H.push('<ul>'+who.map(function(w){return '<li>'+LB.esc(w)+'</li>';}).join('')+'</ul>'); who.forEach(function(w){X.push('- '+w);});
+    if(p.eqi_tbpp!=null){var e=Math.round(p.eqi_tbpp*100)+'% of residents live in Caltrans Equity Index priority blocks (low income plus high traffic exposure or poor access)';H.push('<p style="margin:6px 0 0">'+LB.esc(e)+'.</p>');X.push('- '+e);}
+    sec('Where to meet people');
+    var m=meet(placesIn(p.geoid)); if(m.length){H.push('<ul>'+m.map(function(i){return '<li>'+i.h+'</li>';}).join('')+'</ul>');m.forEach(function(i){X.push('- '+i.t);});}
+    else {H.push('<p class="muted" style="margin:0">No mapped places in this tract.</p>');X.push('- No mapped places in this tract.');}
+    return {h:H.join(''),t:X.join('\n')};
+  }
+  function citywide(){
+    var P=T.features.map(function(f){return f.properties;}), n=P.length, H=[], X=['Long Beach citywide'];
+    var top=HZ.map(function(h){return [h,P.filter(function(p){return (p[h[0]]||0)>=90;}).length];}).filter(function(x){return x[1]>0;}).sort(function(a,b){return b[1]-a[1];}).slice(0,5);
+    H.push('<h3>Hazards most often in the state\u2019s top 10%</h3><ul>'+top.map(function(x){return '<li><b>'+x[0][1]+'</b>: '+x[1]+' of '+n+' tracts</li>';}).join('')+'</ul>');
+    X.push('','HAZARDS MOST OFTEN IN THE STATE\u2019S TOP 10%'); top.forEach(function(x){X.push('- '+x[0][1]+': '+x[1]+' of '+n+' tracts');});
+    var hp=PP.map(function(q){return [q,P.filter(function(p){return (p[q[0]]||0)>=90;}).length];}).sort(function(a,b){return b[1]-a[1];}).slice(0,3);
+    H.push('<h3>Health and cost of living</h3><ul>'+hp.map(function(x){return '<li><b>'+x[0][1]+'</b>: '+x[1]+' tracts in the state\u2019s top 10%</li>';}).join('')+'</ul>');
+    X.push('','HEALTH AND COST OF LIVING'); hp.forEach(function(x){X.push('- '+x[0][1]+': '+x[1]+' tracts in the state\u2019s top 10%');});
+    var d=SUM.dac_population, pop=SUM.population;
+    var w=LB.fmt(d)+' of '+LB.fmt(pop)+' residents ('+Math.round(d/pop*100)+'%) live in tracts the state designates as disadvantaged';
+    H.push('<h3>Designations</h3><ul><li>'+LB.esc(w)+'.</li><li>'+SUM.dwr_dac_tracts+' tracts have a median household income below 80% of the state\u2019s (DWR, 2023).</li></ul>');
+    X.push('','DESIGNATIONS','- '+w+'.','- '+SUM.dwr_dac_tracts+' tracts have a median household income below 80% of the state\u2019s (DWR, 2023).');
+    return {h:H.join(''),t:X.join('\n')};
+  }
+  var current=null;
+  function select(p,zoom){
+    sel=p; drawTracts();
+    if(p&&tractLyr) tractLyr.eachLayer(function(l){if(l.feature.properties.geoid===p.geoid) l.bringToFront();});
+    var tp=document.getElementById('tp'), b=document.getElementById('badges');
+    document.getElementById('clearBtn').hidden=!p; document.getElementById('linkBtn').hidden=!p;
+    document.querySelectorAll('#list tr.sel').forEach(function(r){r.classList.remove('sel');});
+    if(!p){try{if(location.hash)history.replaceState(null,'',location.pathname+location.search);}catch(e){}
+      current=citywide();tp.innerHTML=current.h;b.innerHTML='';document.getElementById('tpT').textContent='Citywide talking points';document.getElementById('tpD').textContent='Select a tract for its own';
+      document.getElementById('readout').textContent='Select a tract on the map or in the outreach list for its talking points.';return;}
+    current=talk(p); tp.innerHTML=current.h;
+    current.t+='\n\nMap: '+location.href.split('#')[0]+'#tract='+p.geoid;
+    try{history.replaceState(null,'','#tract='+p.geoid);}catch(e){}
+    document.getElementById('tpT').textContent='Tract '+p.tract+' \u00b7 Council District '+p.district;
+    document.getElementById('tpD').textContent=p.ces!=null?'CalEnviroScreen 5.0: '+ord(p.ces)+' percentile statewide':'No overall CalEnviroScreen score (too few residents, or too little health and income data)';
+    b.innerHTML='<span class="badge"><span class="sw" style="background:'+TIER[p.tier].c+'"></span>'+TIER[p.tier].s+'</span>'+
+      (p.dac?'<span class="badge dac">SB 535 disadvantaged \u00b7 '+LB.esc(DACTXT[p.dac]||p.dac)+'</span>':'')+(p.dwr_dac?'<span class="badge">Low income (DWR)</span>':'')+'<span class="badge">'+LB.fmt(p.pop)+' residents</span>';
+    document.getElementById('readout').innerHTML='<span><b>Tract '+p.tract+'</b> selected \u00b7 '+LB.esc(TIER[p.tier].s)+'</span>';
+    var row=document.querySelector('#list tr[data-g="'+p.geoid+'"]'); if(row) row.classList.add('sel');
+    if(zoom){var f=T.features.find(function(x){return x.properties.geoid===p.geoid;});map.fitBounds(L.geoJSON(f).getBounds(),{maxZoom:14,padding:[40,40]});}
+  }
+  document.getElementById('clearBtn').onclick=function(){select(null);};
+  document.getElementById('linkBtn').onclick=function(){var btn=this;function done(ok){btn.textContent=ok?'Link copied':'Copy the address bar instead';setTimeout(function(){btn.textContent='Copy link to this tract';},1800);}
+    if(navigator.clipboard&&window.isSecureContext&&sel) navigator.clipboard.writeText(location.href.split('#')[0]+'#tract='+sel.geoid).then(function(){done(true);},function(){done(false);}); else done(false);};
+  document.getElementById('copyBtn').onclick=function(){
+    var btn=this, txt=current?current.t+'\n\nSources: CalEnviroScreen 5.0 (OEHHA); SB 535 DAC 2026 (CalEPA); DWR 2023; Caltrans EQI v1.0. LiBRE Outreach Dashboard.':'';
+    function done(ok){btn.textContent=ok?'Copied':'Copy failed: select the text instead';setTimeout(function(){btn.textContent='Copy talking points';},1800);}
+    if(navigator.clipboard&&window.isSecureContext) navigator.clipboard.writeText(txt).then(function(){done(true);},function(){done(false);}); else done(false);
+  };
+
+  /* ---------- outreach list */
+  function drawList(){
+    var P=T.features.map(function(f){return f.properties;}).filter(function(p){return !dist||p.district===+dist;})
+      .sort(function(a,b){return a.tier-b.tier||(b.ces||0)-(a.ces||0);});
+    document.getElementById('listD').textContent=(dist?'Council District '+dist+': ':'')+P.length+' tracts, highest priority first';
+    var cnt=function(p,cats){return cats.reduce(function(s,c){return s+(p.places[c]||0);},0);};
+    document.getElementById('list').innerHTML='<caption class="sr-only">Outreach list of census tracts</caption><thead><tr><th scope="col">Priority</th><th scope="col">Tract</th><th scope="col" class="n">District</th><th scope="col" class="n">Residents</th><th scope="col" class="n">CalEnviro\u00adScreen</th><th scope="col">Designation</th><th scope="col">Hazards in the state\u2019s top 10%</th><th scope="col" class="n">Schools &amp; child care</th><th scope="col" class="n">Libraries &amp; community</th><th scope="col" class="n">Parks</th></tr></thead><tbody>'+
+      P.map(function(p){
+        var hz=HZ.filter(function(h){return (p[h[0]]||0)>=90;}).sort(function(a,b){return p[b[0]]-p[a[0]];}).map(function(h){return h[1];});
+        return '<tr data-g="'+p.geoid+'"><td><span style="display:inline-flex;align-items:center;gap:6px"><span class="sw" style="background:'+TIER[p.tier].c+'"></span>'+TIER[p.tier].s+'</span></td><td><button type="button" class="linkish" data-g="'+p.geoid+'">'+p.tract+'</button></td><td class="n">'+p.district+'</td><td class="n">'+LB.fmt(p.pop)+'</td><td class="n">'+pc(p.ces)+'</td><td>'+
+          (p.dac?'SB 535 DAC':p.dwr_dac?'Low income (DWR)':'\u2014')+'</td><td class="hz">'+(hz.length?LB.esc(hz.join('; ')):'\u2014')+'</td><td class="n">'+cnt(p,['Education'])+'</td><td class="n">'+cnt(p,['Civic and community'])+'</td><td class="n">'+cnt(p,['Recreation'])+'</td></tr>';
+      }).join('')+'</tbody>';
+    if(sel){var r=document.querySelector('#list tr[data-g="'+sel.geoid+'"]');if(r)r.classList.add('sel');}
+  }
+  document.getElementById('list').addEventListener('click',function(e){var b=e.target.closest('button[data-g]');if(!b)return;var f=T.features.find(function(x){return x.properties.geoid===b.dataset.g;});
+    if(f){select(f.properties,true);document.getElementById('map').scrollIntoView({block:'center',behavior:'smooth'});}});
+
+  /* ---------- charts and citywide facts */
+  function charts(){
+    var P=T.features.map(function(f){return f.properties;}), panel=cv('--panel-2')||'#141b2b';
+    var rows=HZ.map(function(h){var d=P.filter(function(p){return p.dac&&(p[h[0]]||0)>=90;}).length, o=P.filter(function(p){return !p.dac&&(p[h[0]]||0)>=90;}).length;return {h:h,d:d,o:o,t:d+o};})
+      .filter(function(r){return r.t>0;}).sort(function(a,b){return b.t-a.t;});
+    new Chart(document.getElementById('hzChart'),{type:'bar',data:{labels:rows.map(function(r){return r.h[1];}),datasets:[
+      {label:'Disadvantaged tracts',data:rows.map(function(r){return r.d;}),backgroundColor:cv('--dac'),borderColor:panel,borderWidth:{right:2},borderSkipped:false,barPercentage:.7},
+      {label:'Other tracts',data:rows.map(function(r){return r.o;}),backgroundColor:cv('--other'),borderColor:panel,borderWidth:{left:0},borderRadius:{topRight:4,bottomRight:4},borderSkipped:false,barPercentage:.7}]},
+      options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,interaction:{mode:'index',axis:'y',intersect:false},
+        plugins:{legend:{position:'bottom',labels:{boxWidth:10}},tooltip:{callbacks:{footer:function(it){var r=rows[it[0].dataIndex];return 'Total: '+r.t+' of '+P.length+' tracts';}}}},
+        scales:{x:{stacked:true,max:P.length,title:{display:true,text:'Tracts in the state\u2019s top 10%'},grid:{color:'rgba(255,255,255,.05)'}},y:{stacked:true,grid:{display:false},ticks:{font:{size:11}}}}}});
+    document.getElementById('hzTable').innerHTML='<caption class="sr-only">Tracts in the state\u2019s top 10% by hazard</caption><thead><tr><th scope="col">Hazard</th><th scope="col" class="n">Disadvantaged tracts</th><th scope="col" class="n">Other tracts</th><th scope="col" class="n">Total</th></tr></thead><tbody>'+
+      rows.map(function(r){return '<tr><td>'+r.h[1]+'</td><td class="n">'+r.d+'</td><td class="n">'+r.o+'</td><td class="n">'+r.t+'</td></tr>';}).join('')+'</tbody>';
+
+    var D=[1,2,3,4,5,6,7,8,9], agg=function(d,t,k){return P.filter(function(p){return p.district===d&&p.tier===t;}).reduce(function(s,p){return s+(k==='n'?1:p.pop);},0);};
+    new Chart(document.getElementById('dsChart'),{type:'bar',data:{labels:D.map(function(d){return 'D'+d;}),datasets:[1,2,3,4].map(function(t,i){
+      return {label:TIER[t].s,data:D.map(function(d){return agg(d,t,'pop');}),backgroundColor:TIER[t].c,borderColor:panel,borderWidth:{top:2},borderSkipped:false,borderRadius:i===3?{topLeft:4,topRight:4}:0,barPercentage:.7};})},
+      options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',axis:'x',intersect:false},
+        plugins:{legend:{position:'bottom',labels:{boxWidth:10}},tooltip:{callbacks:{title:function(it){return 'Council District '+D[it[0].dataIndex];},label:function(c){var t=c.datasetIndex+1;return TIER[t].s+': '+LB.fmt(c.raw)+' residents in '+agg(D[c.dataIndex],t,'n')+' tracts';}}}},
+        scales:{x:{stacked:true,grid:{display:false}},y:{stacked:true,title:{display:true,text:'Residents'},grid:{color:'rgba(255,255,255,.05)'},ticks:{callback:function(v){return v>=1000?(v/1000)+'k':v;}}}}}});
+    document.getElementById('dsTable').innerHTML='<caption class="sr-only">Residents and tracts by priority and council district</caption><thead><tr><th scope="col">District</th>'+[1,2,3,4].map(function(t){return '<th scope="col" class="n">'+TIER[t].s+'</th>';}).join('')+'</tr></thead><tbody>'+
+      D.map(function(d){return '<tr><td>District '+d+'</td>'+[1,2,3,4].map(function(t){return '<td class="n">'+LB.fmt(agg(d,t,'pop'))+' <span style="color:var(--faint)">('+agg(d,t,'n')+')</span></td>';}).join('')+'</tr>';}).join('')+'</tbody>';
+    document.getElementById('dsTable').insertAdjacentHTML('afterend','<p class="note" style="margin:6px 0 0">Residents, with the number of tracts in parentheses.</p>');
+
+    var facts=HZ.map(function(h){return [h,P.filter(function(p){return (p[h[0]]||0)>=90;}).length];}).filter(function(x){return x[1]>=P.length*.1;}).sort(function(a,b){return b[1]-a[1];});
+    document.getElementById('facts').innerHTML=facts.map(function(x){return '<div class="fact"><div class="v">'+x[1]+' of '+P.length+'</div>tracts are in California\u2019s top 10% for <b style="color:var(--ink)">'+x[0][1].toLowerCase()+'</b>: '+x[0][2]+'.</div>';}).join('');
+  }
+
+  function watch(){
+    var c=SUM.changes||[], el=document.getElementById('watch');
+    if(!c.length){el.innerHTML='<p style="margin:0">No closures, moves or new places recorded yet. The community places were first compiled on December 16, 2026, and are refreshed from their sources every December. After each refresh, rebuild this page\u2019s data (see <code>data/outreach/README.md</code>), and changes inside Long Beach will be listed here: a clinic or grocery that closed, a school that moved, a new library branch.</p>';return;}
+    el.innerHTML='<div class="tablewrap" style="max-height:340px"><table><caption class="sr-only">Changes to community places</caption><thead><tr><th scope="col">Refresh</th><th scope="col">Change</th><th scope="col">Place</th><th scope="col">Type</th><th scope="col">Before</th><th scope="col">After</th></tr></thead><tbody>'+
+      c.map(function(x){return '<tr><td>'+LB.esc(x.date)+'</td><td>'+LB.esc(x.change)+'</td><td>'+LB.esc(x.name)+'</td><td>'+LB.esc(x.subtype)+'</td><td>'+LB.esc(x.before||'')+'</td><td>'+LB.esc(x.after||'')+'</td></tr>';}).join('')+'</tbody></table></div>';
+  }
+  function method(){
+    var t=SUM.tiers;
+    document.getElementById('method').innerHTML='<ul>'+
+      '<li><span class="sw" style="background:'+TIER[1].c+';vertical-align:-1px;margin-right:6px"></span><b>Priority 1</b> ('+t['1']+' tracts): an SB 535 disadvantaged community whose CalEnviroScreen 5.0 score is in the top 10% statewide.</li>'+
+      '<li><span class="sw" style="background:'+TIER[2].c+';vertical-align:-1px;margin-right:6px"></span><b>Priority 2</b> ('+t['2']+'): any other SB 535 disadvantaged community.</li>'+
+      '<li><span class="sw" style="background:'+TIER[3].c+';vertical-align:-1px;margin-right:6px"></span><b>Watch</b> ('+t['3']+'): not designated, but three or more hazards in the state\u2019s top 10%, a median income below 80% of the state\u2019s (DWR), or at least half its residents in Caltrans Equity Index priority blocks.</li>'+
+      '<li><span class="sw" style="background:'+TIER[4].c+';vertical-align:-1px;margin-right:6px"></span><b>Citywide</b> ('+t['4']+'): every other tract. Citywide hazards, such as toxic releases from facilities, still reach these neighborhoods.</li></ul>'+
+      '<p style="margin:10px 0 0">The tiers rank where the state\u2019s data shows the heaviest combined burden. They are a starting point for planning, not a judgment about any neighborhood. Organizers\u2019 own knowledge of a block should come first. Hazards are counted from the 14 CalEnviroScreen pollution indicators. A tract belongs to the council district that holds most of its area.</p>';
+  }
+
+  /* ---------- controls */
+  var vs=document.getElementById('view');
+  vs.innerHTML=VIEWS.map(function(g){return '<optgroup label="'+LB.esc(g[0])+'">'+g[1].map(function(v){return '<option value="'+v[0]+'">'+LB.esc(v[1])+'</option>';}).join('')+'</optgroup>';}).join('');
+  vs.onchange=function(e){setView(e.target.value);};
+  LB.seg(document.getElementById('olSeg'),function(v){ol=v;drawTracts();legend();});
+  var ds=document.getElementById('dist'); ds.innerHTML+=[1,2,3,4,5,6,7,8,9].map(function(d){return '<option value="'+d+'">District '+d+'</option>';}).join('');
+  ds.onchange=function(e){dist=e.target.value;drawTracts();drawList();
+    if(dist&&distData){var f=distData.features.find(function(x){return +x.properties.COUNCIL_NUMBER===+dist;});if(f)map.fitBounds(L.geoJSON(f).getBounds(),{padding:[20,20]});}
+    else if(tractLyr) map.fitBounds(tractLyr.getBounds(),{padding:[10,10]});};
+  document.getElementById('ovChips').addEventListener('click',function(e){
+    var b=e.target.closest('button');if(!b)return;var o=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',o?'true':'false');
+    if(b.dataset.v==='hwy'){if(o)hwyLyr.addTo(map);else map.removeLayer(hwyLyr);legend();}
+    if(b.dataset.v==='eqi'){
+      if(o) LB.getJSON('data/outreach/lb_eqi_priority_blocks.geojson').then(function(gj){if(eqiLyr)return;eqiLyr=L.geoJSON(gj,{interactive:false,style:{color:'#e2e8f0',weight:1.2,dashArray:'3 3',fillColor:'#e2e8f0',fillOpacity:.10}}).addTo(map);legend();});
+      else if(eqiLyr){map.removeLayer(eqiLyr);eqiLyr=null;legend();}
+    }});
+
+  Promise.all([LB.getJSON('data/outreach/lb_outreach_tracts.geojson'),LB.getJSON('data/outreach/lb_community_places.geojson'),LB.getJSON('data/outreach/lb_state_highways.geojson'),LB.getJSON('data/outreach/summary.json')]).then(function(r){
+    T=r[0]; PL=r[1]; SUM=r[3];
+    hwyLyr=L.geoJSON(r[2],{style:{color:'#e2e8f0',weight:3,opacity:.75},onEachFeature:function(f,l){l.bindTooltip(LB.esc(f.properties.route),{sticky:true});}}).addTo(map);
+    setView('tier'); map.fitBounds(tractLyr.getBounds(),{padding:[10,10]});
+    chips(); drawPlaces(); drawList(); charts(); watch(); method();
+    var m=/tract=(\d{11})/.exec(location.hash), f=m&&T.features.find(function(x){return x.properties.geoid===m[1];});
+    if(f) select(f.properties,true); else select(null);
+    var P=T.features.map(function(f){return f.properties;}), tox=P.filter(function(p){return (p.toxrel||0)>=90;}).length;
+    document.getElementById('stats').innerHTML=[[SUM.dac_tracts+' of '+SUM.tracts,'Tracts disadvantaged (SB 535)'],[Math.round(SUM.dac_population/SUM.population*100)+'%','Residents in those tracts'],
+      [tox+' of '+SUM.tracts,'Top 10% for toxic releases'],[LB.fmt(SUM.places),'Community places mapped']].map(function(x){return '<div class="stat"><div class="v">'+x[0]+'</div><div class="l">'+x[1]+'</div></div>';}).join('');
+    document.getElementById('built').textContent='Data built '+SUM.built+'.';
+    document.getElementById('loading').style.display='none';
+  }).catch(function(err){document.getElementById('loading').textContent='Could not load the data: '+err.message;});
+})();
+</script>
+</body>
+</html>
